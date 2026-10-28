@@ -20,7 +20,7 @@ It counts. It glows a little. When it's done it makes a sound — not a loud sou
 
 ![One timer running](assets/1_timer.png)
 
-You can run more than one timer at once, if you are the kind of person who is doing more than one thing at once, which you probably are. Each one gets its own color. Red, blue, yellow. They breathe.
+You can run more than one timer at once, if you are the kind of person who is doing more than one thing at once, which you probably are. Each one gets its own color — the first one red, the rest drawn at random from a warm palette, pale yellow down to deep wine. They breathe.
 
 ![Two timers running](assets/2_timers.png)
 
@@ -35,6 +35,8 @@ There is a mode where the timer lives as a thin line at the edge of your screen.
 Open it. Type how long you want to focus — `25m`, `1h`, `45m`, whatever feels true right now. Type how long you want to rest. Press START, or just press Enter, which feels more like a beginning somehow.
 
 Then go. Go do the thing. The timer will hold the time for you. When the focus is over it will tell you. When the rest is over it will tell you again. You decide what to do with that information.
+
+If you don't want a rest, type `0`. Then there is no rest — when the focus is over, it just asks you, quietly, whether you want to go again.
 
 That's all. That is genuinely all.
 
@@ -52,6 +54,20 @@ Nothing to install. It's already there.
 
 Open the `.dmg`. Drag it to Applications. Open it. There it is.
 
+### macOS blocks the app / offers to delete it
+
+The `.dmg` and the app inside it are not signed with an Apple Developer certificate (no paid Apple Developer account is behind this project, so it's not notarized either — only an ad-hoc signature is present). Since macOS Sequoia, Gatekeeper is stricter with unsigned apps downloaded from the internet: instead of the old "Open Anyway" prompt, it may only offer to move the app to the Trash, with no option to run it.
+
+This is not a sign of malicious code — it's just missing a paid Apple Developer signature/notarization. To run it anyway on your own Mac:
+
+```bash
+xattr -cr /Applications/Pomodorer.app
+```
+
+This removes the quarantine flag the browser attached on download. Then open the app normally. (This only affects your local copy — it doesn't help other people who download the `.dmg`, since they'll get the same quarantine flag again.)
+
+If you'd rather avoid this entirely, use the [web version](https://latostadorano.github.io/pomodorer/pomodorer_web/) — no install, no Gatekeeper.
+
 ---
 
 ## Who this is for
@@ -64,7 +80,7 @@ Pomodorer doesn't try to fix that. It just stands at the door and keeps a light 
 
 ## En español
 
-Pomodorer es un temporizador para las personas que se pierden dentro del tiempo. No para corregirlas — para acompañarlas. Puedes correr varias sesiones a la vez, cada una con su propio color, su propio ritmo. Hay una tira de luz en el borde de la pantalla que dice: *sigues aquí, el tiempo sigue aquí, todo está bien.* Puedes usarlo en el navegador o instalarlo en tu Mac. No te pide nada. Solo cuenta.
+Pomodorer es un temporizador para las personas que se pierden dentro del tiempo. No para corregirlas — para acompañarlas. Puedes correr varias sesiones a la vez, cada una con su propio color, su propio ritmo. Si no quieres descanso, pon `0`: al terminar, solo te pregunta si quieres otra vuelta. Hay una tira de luz en el borde de la pantalla que dice: *sigues aquí, el tiempo sigue aquí, todo está bien.* Puedes usarlo en el navegador o instalarlo en tu Mac. No te pide nada. Solo cuenta.
 
 ---
 

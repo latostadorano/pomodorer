@@ -77,12 +77,14 @@ button.icon-btn { background: transparent; border: none; color: #fff; font-size:
 <div id="app"></div>
 <script>
 const WORK_COLORS = ["rgb(255,0,0)","rgb(0,80,255)","rgb(220,200,0)","rgb(255,120,0)","rgb(140,0,255)"];
+const EXTRA_COLORS = ["rgb(252,246,170)","rgb(249,216,138)","rgb(245,181,119)","rgb(240,145,115)","rgb(236,106,106)","rgb(229,71,91)","rgb(199,23,67)","rgb(142,14,23)"];
+const DARK_TEXT_COLORS = ["rgb(252,246,170)"];
 const REST_COLOR  = "rgb(0,255,0)";
 const ALL_COLORS  = ["rgb(255,0,0)","rgb(0,255,0)","rgb(0,80,255)","rgb(255,255,0)","rgb(255,120,0)","rgb(140,0,255)","rgb(0,220,255)","rgb(255,0,140)"];
 
 let _uid = 0;
 function uid() { return ++_uid; }
-function parseDur(v) { v=(v||"25m").trim().toLowerCase(); if(v.endsWith("s"))return parseInt(v)||0; if(v.endsWith("m"))return(parseInt(v)||0)*60; if(v.endsWith("h"))return(parseInt(v)||0)*3600; return(parseInt(v)||25)*60; }
+function parseDur(v) { v=(v||"25m").trim().toLowerCase(); if(v.endsWith("s"))return parseInt(v)||0; if(v.endsWith("m"))return(parseInt(v)||0)*60; if(v.endsWith("h"))return(parseInt(v)||0)*3600; const n=parseInt(v); return(isNaN(n)?25:n)*60; }
 function fmt(s) { s=Math.max(0,s); return`${Math.floor(s/60).toString().padStart(2,"0")}:${Math.floor(s%60).toString().padStart(2,"0")}`; }
 
 // ── Audio ─────────────────────────────────────────
@@ -215,6 +217,12 @@ function renderTrackH(track, rt, multi, idx, appH) {
   if (paused&&multi) td.appendChild(mk("span",{style:"font-size:18px;font-weight:700;",textContent:"PAUSED"}));
   const tspan = mk("span"); tspan.className="bar-time-span"; tspan.style.cssText="display:inline-block;min-width:5ch;text-align:right;"; tspan.textContent=isIdle?fmt(workDur):fmt(remaining);
   td.appendChild(tspan); labels.appendChild(td); bar.appendChild(labels);
+  // Light fill: dark copy of the labels inside the fill, clipped to its width
+  if (DARK_TEXT_COLORS.includes(barColor)) {
+    fill.style.zIndex="3"; fill.style.overflow="hidden";
+    const dark=labels.cloneNode(true); dark.style.inset="0 auto 0 0"; dark.style.color="#111"; fill.appendChild(dark);
+    requestAnimationFrame(()=>{ dark.style.width=bar.offsetWidth+"px"; });
+  }
   el.appendChild(bar);
 
   // Controls
@@ -223,7 +231,8 @@ function renderTrackH(track, rt, multi, idx, appH) {
   if (isIdle) { const sb=mk("button",{className:multi?"red":"red big",textContent:"START"}); sb.onclick=()=>beginWork(id,idx); left.appendChild(sb); }
   if (isActive) { const st=ghostBtn("STOP"); st.onclick=()=>stopTrack(id,workDur,multi); left.appendChild(st); const pb=ghostBtn(paused?">":" II","fixed"); pb.onclick=()=>togglePause(id); left.appendChild(pb); }
   ctrl.appendChild(left);
-  if (isDone) { const c=mk("div",{style:"display:flex;gap:8px;"}); const rb=ghostBtn("REST"); rb.onclick=()=>beginRest(id,idx); const reb=ghostBtn("RESTART"); reb.onclick=()=>beginWork(id,idx); c.appendChild(rb); c.appendChild(reb); if(multi){const db=ghostBtn("DELETE","danger"); db.onclick=()=>removeTrack(id); c.appendChild(db);} ctrl.appendChild(c); }
+  if (isDone&&track.restDur<=0) { const c=mk("div",{style:"display:flex;align-items:center;gap:8px;"}); c.appendChild(mk("span",{style:"font-size:9px;letter-spacing:4px;opacity:0.7;",textContent:"AGAIN?"})); const yb=ghostBtn("YES"); yb.onclick=()=>beginWork(id,idx); const nb=ghostBtn("NO"); nb.onclick=()=>stopTrack(id,workDur,multi); c.appendChild(yb); c.appendChild(nb); if(multi){const db=ghostBtn("DELETE","danger"); db.onclick=()=>removeTrack(id); c.appendChild(db);} ctrl.appendChild(c); }
+  else if (isDone) { const c=mk("div",{style:"display:flex;gap:8px;"}); const rb=ghostBtn("REST"); rb.onclick=()=>beginRest(id,idx); const reb=ghostBtn("RESTART"); reb.onclick=()=>beginWork(id,idx); c.appendChild(rb); c.appendChild(reb); if(multi){const db=ghostBtn("DELETE","danger"); db.onclick=()=>removeTrack(id); c.appendChild(db);} ctrl.appendChild(c); }
   if (multi&&!isDone) { const rm=mk("button",{className:"remove-btn",textContent:"×"}); rm.onclick=()=>removeTrack(id); ctrl.appendChild(rm); }
   el.appendChild(ctrl);
   return el;
@@ -351,7 +360,8 @@ function renderTrackV(track, rt, multi, idx) {
 
   if (isIdle) { const btns=mk("div",{className:"v-btns"}); const sb=mk("button",{className:"red",textContent:"START"}); sb.onclick=()=>beginWork(id,idx); btns.appendChild(sb); if(multi){const rm=mk("button",{className:"remove-btn",textContent:"×"}); rm.onclick=()=>removeTrack(id); btns.appendChild(rm);} info.appendChild(btns); }
   if (isActive) { const btns=mk("div",{className:"v-btns"}); const st=ghostBtn("STOP"); st.onclick=()=>stopTrack(id,workDur,multi); btns.appendChild(st); const pb=ghostBtn(paused?">":" II","fixed"); pb.onclick=()=>togglePause(id); btns.appendChild(pb); info.appendChild(btns); }
-  if (isDone) { const dp=mk("div",{className:"v-done-btns"}); const row1=mk("div",{className:"v-btns"}); const rb=ghostBtn("REST"); rb.onclick=()=>beginRest(id,idx); const reb=ghostBtn("RESTART"); reb.onclick=()=>beginWork(id,idx); row1.appendChild(rb); row1.appendChild(reb); dp.appendChild(row1); if(multi){const db=ghostBtn("DEL","danger"); db.onclick=()=>removeTrack(id); dp.appendChild(db);} info.appendChild(dp); }
+  if (isDone&&track.restDur<=0) { const dp=mk("div",{className:"v-done-btns"}); dp.appendChild(mk("div",{className:"v-label-sm",textContent:"AGAIN?"})); const row1=mk("div",{className:"v-btns"}); const yb=ghostBtn("YES"); yb.onclick=()=>beginWork(id,idx); const nb=ghostBtn("NO"); nb.onclick=()=>stopTrack(id,workDur,multi); row1.appendChild(yb); row1.appendChild(nb); dp.appendChild(row1); if(multi){const db=ghostBtn("DEL","danger"); db.onclick=()=>removeTrack(id); dp.appendChild(db);} info.appendChild(dp); }
+  else if (isDone) { const dp=mk("div",{className:"v-done-btns"}); const row1=mk("div",{className:"v-btns"}); const rb=ghostBtn("REST"); rb.onclick=()=>beginRest(id,idx); const reb=ghostBtn("RESTART"); reb.onclick=()=>beginWork(id,idx); row1.appendChild(rb); row1.appendChild(reb); dp.appendChild(row1); if(multi){const db=ghostBtn("DEL","danger"); db.onclick=()=>removeTrack(id); dp.appendChild(db);} info.appendChild(dp); }
 
   col.appendChild(info);
   return col;
@@ -388,7 +398,8 @@ function renderDrawer(app) {
   const addB = mk("button",{className:"red"}); addB.style.cssText="letter-spacing:3px;padding:7px 16px;"; addB.textContent="ADD";
   addB.onclick = () => {
     const n = (ni.value.trim().toUpperCase()) || "FOCUS";
-    const color = WORK_COLORS[state.tracks.length % WORK_COLORS.length];
+    const used = state.tracks.map(t=>t.color), free = EXTRA_COLORS.filter(c=>!used.includes(c));
+    const pool = free.length ? free : EXTRA_COLORS, color = pool[Math.floor(Math.random()*pool.length)];
     state.tracks.push({ id:uid(), name:n, workDur:parseDur(fv), restDur:parseDur(rv), color });
     state.drawerOpen=false; render();
   };
@@ -405,11 +416,13 @@ function beginWork(id, idx) {
   sfxWorkOn();
   startTick(id, track.workDur, () => {
     rt.ts="done_work"; state.pomCount++; sfxWorkOff(); rt.gradOn=true; rt.fullGrad=state.tracks.length===1; render();
-    setTimeout(()=>{ rt.gradOn=false; rt.fullGrad=false; beginRest(id,idx); }, 5000);
+    // No rest: stay in done_work and ask whether to run again
+    setTimeout(()=>{ rt.gradOn=false; rt.fullGrad=false; if(track.restDur<=0){ if(rt.ts==="done_work") render(); } else beginRest(id,idx); }, 5000);
   }); render();
 }
 function beginRest(id, idx) {
   const track = state.tracks.find(t=>t.id===id); if(!track) return;
+  if (track.restDur<=0) { beginWork(id,idx); return; }
   const rt = getRT(id); stopTimers(id);
   rt.ts="rest"; rt.duration=track.restDur; rt.remaining=track.restDur; rt.paused=false; rt.gradOn=false; rt.fullGrad=false;
   sfxRestOn();
@@ -448,8 +461,7 @@ function startTick(id, base, onExpire) {
       const edgeBar=document.querySelector(`[data-edge-id="${id}"] div`);
       if(edgeBar&&rt.duration>0) edgeBar.style.height=Math.round((rem/rt.duration)*100)+"%";
     } else {
-      const tw=document.querySelector(`[data-track-id="${id}"] .bar-time-span`);
-      if(tw) tw.textContent=fmt(rem);
+      document.querySelectorAll(`[data-track-id="${id}"] .bar-time-span`).forEach(tw=>tw.textContent=fmt(rem));
       const tf=document.querySelector(`[data-track-id="${id}"] .bar-fill-el`);
       if(tf&&rt.duration>0) tf.style.width=Math.round((rem/rt.duration)*100)+"%";
     }
