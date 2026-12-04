@@ -135,6 +135,7 @@ function play(tt) { try { const c=actx(),n=c.currentTime; tt.forEach(({f,d,delay
 const sfxWorkOn  = () => play([{f:880,d:0.15,delay:0,vol:0.22,atk:0.005},{f:1100,d:0.25,delay:0.2,vol:0.18}]);
 const sfxWorkOff = () => play([{f:1400,d:0.1,delay:0,vol:0.2},{f:1400,d:0.1,delay:0.15,vol:0.2}]);
 const sfxRestOn  = () => play([{f:280,d:0.7,delay:0,vol:0.22,atk:0.02,dec:0.3}]);
+const sfxStop    = () => play([{f:660,d:0.14,delay:0,vol:0.16,atk:0.005,dec:0.06},{f:440,d:0.32,delay:0.13,vol:0.14,dec:0.2}]);
 const sfxRestOff = () => play([{f:220,d:0.5,delay:0,vol:0.22,wave:"triangle"},{f:180,d:0.5,delay:0.55,vol:0.16,wave:"triangle"}]);
 
 function universalGrad(t) { const n=ALL_COLORS.length,speed=1.5,pos=(t*speed)%n,i=Math.floor(pos)%n,j=(i+1)%n,x=pos-Math.floor(pos),parse=c=>c.match(/\d+/g).map(Number),lerp=(a,b,x)=>Math.round(a+(b-a)*x),[ar,ag,ab]=parse(ALL_COLORS[i]),[br,bg,bb]=parse(ALL_COLORS[j]); return`rgb(${lerp(ar,br,x)},${lerp(ag,bg,x)},${lerp(ab,bb,x)})`; }
@@ -508,7 +509,7 @@ function beginRest(id, idx) {
   }); render();
 }
 function stopTrack(id, workDur, multi) {
-  stopTimers(id); const rt=getRT(id);
+  sfxStop(); stopTimers(id); const rt=getRT(id);
   rt.ts="idle"; rt.paused=false; rt.remaining=workDur; rt.duration=workDur; rt.breatheV=0; rt.gradOn=false; rt.fullGrad=false;
   if (!multi) { state.screen="home"; state.tracks=[]; render(); return; } render();
 }
