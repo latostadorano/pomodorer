@@ -67,7 +67,14 @@ button.icon-btn { background: transparent; border: none; color: #fff; font-size:
 .v-bar-fill { position: absolute; top: 0; left: 0; width: 100%; transition: height 0.08s linear; }
 .v-bar-grad { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .v-info { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 8px 12px; background: #111; border-top: 1px solid rgba(255,255,255,0.05); gap: 6px; }
-.v-time { font-size: clamp(14px,2.5vw,22px); font-weight: 700; letter-spacing: 2px; font-variant-numeric: tabular-nums; line-height: 1; text-align: center; }
+.v-labels { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 0 8px; pointer-events: none; }
+.v-name { font-size: 11px; letter-spacing: 5px; opacity: 0.7; text-align: center; }
+.v-big-time { font-size: clamp(48px,16vw,120px); font-weight: 700; letter-spacing: 2px; font-variant-numeric: tabular-nums; line-height: 1; text-align: center; }
+.v-labels.multi { gap: 8px; }
+.v-labels.multi .v-name { font-size: 8px; letter-spacing: 3px; }
+.v-labels.multi .v-big-time { font-size: clamp(16px,5vw,30px); letter-spacing: 1px; }
+.exit-btn { position: fixed; top: 6px; right: 6px; z-index: 300; width: 44px; height: 44px; background: transparent; border: none; color: rgba(255,255,255,0.35); font-size: 26px; line-height: 1; font-family: inherit; cursor: pointer; }
+.exit-btn:active { color: rgba(255,255,255,0.9); }
 .v-label-sm { font-size: 8px; letter-spacing: 4px; opacity: 0.5; text-align: center; }
 .v-btns { display: flex; flex-direction: row; gap: 4px; flex-wrap: wrap; justify-content: center; }
 .v-done-btns { display: flex; flex-direction: column; gap: 4px; align-items: center; }
@@ -191,7 +198,17 @@ function makeSliderField(lbl, val, stops, onChange, accent) {
 function durField(lbl, val, stops, onChange, accent, w) { return isTouch() ? makeSliderField(lbl, val, stops, onChange, accent) : makeField(lbl, val, onChange, w); }
 function isVert() { return window.innerHeight > window.innerWidth; }
 
-function render() { const app=document.getElementById("app"); app.innerHTML=""; if(state.screen==="home") renderHome(app); else renderActive(app); }
+function render() { const app=document.getElementById("app"); app.innerHTML=""; if(state.screen==="home") renderHome(app); else renderActive(app); if(isTouch()) app.appendChild(mkExitBtn()); }
+
+// ── Exit (touch only): leave the kiosk browser for the tablet's launcher ──
+// Fully Kiosk needs "Open Other URL Schemes" on for intent: links. Timers keep
+// counting in the background (startTick uses Date.now), so coming back is safe.
+const EXIT_INTENT = "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=app.olauncher;component=app.olauncher/.MainActivity;end";
+function mkExitBtn() {
+  const b = mk("button",{className:"exit-btn",textContent:"×",title:"Exit"});
+  b.onclick = () => { location.href = EXIT_INTENT; };
+  return b;
+}
 
 // ── HOME ──────────────────────────────────────────
 function renderHome(app) {
@@ -426,14 +443,23 @@ function renderTrackV(track, rt, multi, idx) {
 
   if (gradOn) { const gd=mk("div",{className:"v-bar-grad"}); gd.id="gradv-"+id; bar.appendChild(gd); requestAnimationFrame(()=>startGrad(id,"gradv-"+id)); }
   if (!multi && gradOn && fullGrad) { const fov=mk("div",{className:"done-overlay"}); fov.id="fgv-"+id; document.getElementById("app").appendChild(fov); requestAnimationFrame(()=>startGrad(id,"fgv-"+id)); }
+
+  // Labels on bar (same style as horizontal): name + big remaining time
+  const lbl = ts==="rest"||ts==="done_rest" ? "RELAX" : (name||"FOCUS");
+  const labels = mk("div",{className:"v-labels"+(multi?" multi":"")});
+  labels.appendChild(mk("span",{className:"v-name",textContent:lbl+(paused?" · PAUSED":"")}));
+  labels.appendChild(mk("span",{className:"v-big-time",textContent:isIdle?fmt(workDur):fmt(remaining)}));
+  bar.appendChild(labels);
+  // Light fill: dark copy of the labels inside the fill, clipped to its height
+  if (DARK_TEXT_COLORS.includes(barColor)) {
+    fill.style.zIndex="3"; fill.style.overflow="hidden";
+    const dark=labels.cloneNode(true); dark.style.bottom="auto"; dark.style.color="#111"; fill.appendChild(dark);
+    requestAnimationFrame(()=>{ dark.style.height=bar.offsetHeight+"px"; });
+  }
   col.appendChild(bar);
 
   // Info below bar
   const info = mk("div",{className:"v-info"});
-  const timeEl = mk("div",{className:"v-time"}); timeEl.textContent = isIdle ? fmt(workDur) : fmt(remaining);
-  info.appendChild(timeEl);
-  const lbl = ts==="rest"||ts==="done_rest" ? "RELAX" : (name||"FOCUS");
-  info.appendChild(mk("div",{className:"v-label-sm",textContent:lbl+(paused?" · PAUSED":"")}));
 
   if (isIdle) { const btns=mk("div",{className:"v-btns"}); const sb=mk("button",{className:"red",textContent:"START"}); sb.onclick=()=>beginWork(id,idx); btns.appendChild(sb); if(multi){const rm=mk("button",{className:"remove-btn",textContent:"×"}); rm.onclick=()=>removeTrack(id); btns.appendChild(rm);} info.appendChild(btns); }
   if (isActive) { const btns=mk("div",{className:"v-btns"}); const st=ghostBtn("STOP"); st.onclick=()=>stopTrack(id,workDur,multi); btns.appendChild(st); const pb=ghostBtn(paused?">":" II","fixed"); pb.onclick=()=>togglePause(id); btns.appendChild(pb); info.appendChild(btns); }
@@ -531,8 +557,7 @@ function startTick(id, base, onExpire) {
   rt.tickId = setInterval(() => {
     const rem = Math.max(0, base-(Date.now()-startAt)/1000); rt.remaining=rem;
     if (isVert()) {
-      const tw=document.querySelector(`[data-track-id="${id}"] .v-time`);
-      if(tw) tw.textContent=fmt(rem);
+      document.querySelectorAll(`[data-track-id="${id}"] .v-big-time`).forEach(tw=>tw.textContent=fmt(rem));
       const tf=document.querySelector(`[data-track-id="${id}"] .v-bar-fill`);
       if(tf&&rt.duration>0) tf.style.height=Math.round((rem/rt.duration)*100)+"%";
       const edgeBar=document.querySelector(`[data-edge-id="${id}"] div`);
