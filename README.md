@@ -48,6 +48,14 @@ That's all. That is genuinely all.
 
 Nothing to install. It's already there.
 
+### On a tablet
+
+On touch screens the durations become sliders, the buttons get bigger, and in portrait the remaining time sits large on the bar, just like in landscape.
+
+There's also a small **×** in the top-right corner. It's meant for an Android tablet running the page in a kiosk browser: tapping it opens the launcher, so the tablet can go back to being a tablet (a browser, a game of Go) while the timer keeps counting in the background. It opens [Olauncher](https://github.com/tanujnotes/Olauncher) through an `intent:` link; in Fully Kiosk Browser that needs **Web Content Settings → Open Other URL Schemes** turned on. Elsewhere it does nothing.
+
+If you use Fully Kiosk, turn on **Toolbars and Appearance → Show Status Bar** and **Show Navigation Bar**. That keeps the clock and battery visible, and the Home button always gets you out.
+
 ## Mac app
 
 **[→ Download Pomodorer for Mac (.dmg)](https://github.com/latostadorano/pomodorer/raw/main/pomodorer_mac/Pomodorer-1.0.0-arm64.dmg)**
@@ -80,7 +88,7 @@ Pomodorer doesn't try to fix that. It just stands at the door and keeps a light 
 
 ## En español
 
-Pomodorer es un temporizador para las personas que se pierden dentro del tiempo. No para corregirlas — para acompañarlas. Puedes correr varias sesiones a la vez, cada una con su propio color, su propio ritmo. Si no quieres descanso, pon `0`: al terminar, solo te pregunta si quieres otra vuelta. Hay una tira de luz en el borde de la pantalla que dice: *sigues aquí, el tiempo sigue aquí, todo está bien.* Puedes usarlo en el navegador o instalarlo en tu Mac. No te pide nada. Solo cuenta.
+Pomodorer es un temporizador para las personas que se pierden dentro del tiempo. No para corregirlas — para acompañarlas. Puedes correr varias sesiones a la vez, cada una con su propio color, su propio ritmo. Si no quieres descanso, pon `0`: al terminar, solo te pregunta si quieres otra vuelta. Hay una tira de luz en el borde de la pantalla que dice: *sigues aquí, el tiempo sigue aquí, todo está bien.* Puedes usarlo en el navegador o instalarlo en tu Mac. En una tablet, la **×** de la esquina te saca al inicio para usar la tablet en otra cosa (jugar Go, por ejemplo) sin detener el timer. No te pide nada. Solo cuenta.
 
 ---
 
