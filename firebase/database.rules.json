@@ -1,0 +1,31 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "root.child('allowed').child($code).val() === true",
+        ".write": "root.child('allowed').child($code).val() === true",
+        ".validate": "newData.hasChildren(['updatedAt'])",
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "pomBase": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "tracks": {
+          "$id": {
+            ".validate": "$id.length <= 40 && newData.hasChildren(['id','order','name','workDur','restDur','color','phase','startedAt'])",
+            "id": { ".validate": "newData.val() === $id" },
+            "order": { ".validate": "newData.isNumber()" },
+            "name": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "workDur": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+            "restDur": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+            "color": { ".validate": "newData.isString() && newData.val().matches(/^rgb[(][0-9]+,[0-9]+,[0-9]+[)]$/) && newData.val().length <= 16" },
+            "phase": { ".validate": "newData.val() === 'idle' || newData.val() === 'work' || newData.val() === 'rest'" },
+            "startedAt": { ".validate": "newData.isNumber()" },
+            "pausedAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

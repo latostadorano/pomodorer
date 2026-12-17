@@ -80,6 +80,18 @@ button.icon-btn { background: transparent; border: none; color: #fff; font-size:
 .v-btns { display: flex; flex-direction: row; gap: 4px; flex-wrap: wrap; justify-content: center; }
 .v-done-btns { display: flex; flex-direction: column; gap: 4px; align-items: center; }
 
+/* SYNC */
+.sync-btn { display: flex; align-items: center; gap: 8px; background: transparent; border: none; color: rgba(255,255,255,0.45); font-family: inherit; font-size: 9px; letter-spacing: 3px; padding: 5px 0; cursor: pointer; white-space: nowrap; }
+.sync-btn.on-home { position: absolute; left: 14px; bottom: 10px; }
+.sync-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.25); }
+.sync-dot.online { background: rgb(0,200,0); }
+.sync-dot.connecting, .sync-dot.offline { background: #f5c518; }
+.sync-dot.denied, .sync-dot.unavailable { background: rgb(255,60,60); }
+.sync-back { position: fixed; inset: 0; z-index: 190; }
+.sync-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+button.ghost.on { color: #fff; border-color: #fff; }
+.sync-link { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; color: #fff; padding: 7px 8px; font-size: 12px; width: min(320px,80vw); }
+
 /* SLIDER FIELD (touch) */
 .slider-field { --accent: rgb(255,0,0); display: flex; flex-direction: column; gap: 10px; width: min(420px, 80vw); }
 .slider-head { display: flex; justify-content: space-between; align-items: baseline; }
@@ -108,6 +120,7 @@ button.icon-btn { background: transparent; border: none; color: #fff; font-size:
   .remove-btn:active { color: rgba(255,80,80,0.9); }
   button.icon-btn { font-size: 28px; min-width: 44px; min-height: 44px; }
   .bottom-bar { min-height: 56px; padding-bottom: calc(7px + env(safe-area-inset-bottom, 0px)); }
+  .sync-btn { min-height: 44px; font-size: 11px; }
   .v-btns { gap: 10px; }
   .v-done-btns { gap: 10px; }
   .field label { font-size: 11px; opacity: 0.5; }
@@ -124,6 +137,8 @@ button.icon-btn { background: transparent; border: none; color: #fff; font-size:
 </head>
 <body>
 <div id="app"></div>
+<script src="engine.js?v=1"></script>
+<script src="sync.js?v=1"></script>
 <script>
 const WORK_COLORS = ["rgb(255,0,0)","rgb(0,80,255)","rgb(220,200,0)","rgb(255,120,0)","rgb(140,0,255)"];
 const EXTRA_COLORS = ["rgb(252,246,170)","rgb(249,216,138)","rgb(245,181,119)","rgb(240,145,115)","rgb(236,106,106)","rgb(229,71,91)","rgb(199,23,67)","rgb(142,14,23)"];
@@ -131,15 +146,15 @@ const DARK_TEXT_COLORS = ["rgb(252,246,170)"];
 const REST_COLOR  = "rgb(0,255,0)";
 const ALL_COLORS  = ["rgb(255,0,0)","rgb(0,255,0)","rgb(0,80,255)","rgb(255,255,0)","rgb(255,120,0)","rgb(140,0,255)","rgb(0,220,255)","rgb(255,0,140)"];
 
-let _uid = 0;
-function uid() { return ++_uid; }
+// Unique across devices: two of them can add a timer to the same room
+function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
 function parseDur(v) { v=(v||"25m").trim().toLowerCase(); if(v.endsWith("s"))return parseInt(v)||0; if(v.endsWith("m"))return(parseInt(v)||0)*60; if(v.endsWith("h"))return(parseInt(v)||0)*3600; const n=parseInt(v); return(isNaN(n)?25:n)*60; }
 function fmt(s) { s=Math.max(0,s); return`${Math.floor(s/60).toString().padStart(2,"0")}:${Math.floor(s%60).toString().padStart(2,"0")}`; }
 
 // ── Audio ─────────────────────────────────────────
 let _actx;
 function actx() { return _actx||(_actx=new(window.AudioContext||window.webkitAudioContext)()); }
-function play(tt) { try { const c=actx(),n=c.currentTime; tt.forEach(({f,d,delay=0,vol=0.2,wave="sine",atk=0.01,dec=0.08})=>{ const o=c.createOscillator(),g=c.createGain(); o.connect(g);g.connect(c.destination); o.type=wave;o.frequency.value=f; g.gain.setValueAtTime(0,n+delay); g.gain.linearRampToValueAtTime(vol,n+delay+atk); g.gain.setValueAtTime(vol,n+delay+d-dec); g.gain.linearRampToValueAtTime(0,n+delay+d); o.start(n+delay);o.stop(n+delay+d+0.05); }); } catch(e){} }
+function play(tt) { if(Sync.muted()) return; try { const c=actx(),n=c.currentTime; tt.forEach(({f,d,delay=0,vol=0.2,wave="sine",atk=0.01,dec=0.08})=>{ const o=c.createOscillator(),g=c.createGain(); o.connect(g);g.connect(c.destination); o.type=wave;o.frequency.value=f; g.gain.setValueAtTime(0,n+delay); g.gain.linearRampToValueAtTime(vol,n+delay+atk); g.gain.setValueAtTime(vol,n+delay+d-dec); g.gain.linearRampToValueAtTime(0,n+delay+d); o.start(n+delay);o.stop(n+delay+d+0.05); }); } catch(e){} }
 const sfxWorkOn  = () => play([{f:880,d:0.15,delay:0,vol:0.22,atk:0.005},{f:1100,d:0.25,delay:0.2,vol:0.18}]);
 const sfxWorkOff = () => play([{f:1400,d:0.1,delay:0,vol:0.2},{f:1400,d:0.1,delay:0.15,vol:0.2}]);
 const sfxRestOn  = () => play([{f:280,d:0.7,delay:0,vol:0.22,atk:0.02,dec:0.3}]);
@@ -153,11 +168,13 @@ let state = {
   screen: "home", tracks: [], pomCount: 0,
   drawerOpen: false, workInput: "25m", restInput: "5m",
   edgeRight: false, edgeWidth: 15,
+  draft: null, syncOpen: false, dragging: false,
 };
+// What each track looks like right now (filled by refresh from Engine.viewAt)
 const runtime = {};
 
 function getRT(id) {
-  if (!runtime[id]) runtime[id] = { ts:"idle", remaining:0, duration:0, paused:false, breatheV:0, gradOn:false, fullGrad:false, tickId:null, breatheId:null, gradRafId:null, edgeGradRafId:null, _onExpire:null };
+  if (!runtime[id]) runtime[id] = { ts:"idle", remaining:0, duration:0, paused:false, breatheV:0, gradOn:false, fullGrad:false, breatheId:null, gradRafId:null, edgeGradRafId:null };
   return runtime[id];
 }
 
@@ -199,11 +216,22 @@ function makeSliderField(lbl, val, stops, onChange, accent) {
 function durField(lbl, val, stops, onChange, accent, w) { return isTouch() ? makeSliderField(lbl, val, stops, onChange, accent) : makeField(lbl, val, onChange, w); }
 function isVert() { return window.innerHeight > window.innerWidth; }
 
-function render() { const app=document.getElementById("app"); app.innerHTML=""; if(state.screen==="home") renderHome(app); else renderActive(app); if(isTouch()) app.appendChild(mkExitBtn()); }
+function render() {
+  const app=document.getElementById("app");
+  // A change from another device can arrive while typing: put the cursor back afterwards
+  const f=document.activeElement, key=f&&f.dataset?f.dataset.keep:null, sel=key?[f.selectionStart,f.selectionEnd]:null;
+  Object.keys(runtime).forEach(stopAnims);
+  app.innerHTML="";
+  if(state.screen==="home") renderHome(app); else { document.onkeydown=null; renderActive(app); }
+  if(isTouch()) app.appendChild(mkExitBtn());
+  if(state.syncOpen) renderSyncPanel(app);
+  state.tracks.forEach(t=>{ if(getRT(t.id).paused) startBreathe(t.id); });
+  if(key) { const el=app.querySelector(`[data-keep="${key}"]`); if(el) { el.focus(); el.setSelectionRange(...sel); } }
+}
 
 // ── Exit (touch only): leave the kiosk browser for the tablet's launcher ──
 // Fully Kiosk needs "Open Other URL Schemes" on for intent: links. Timers keep
-// counting in the background (startTick uses Date.now), so coming back is safe.
+// counting in the background (they are worked out from the clock), so coming back is safe.
 const EXIT_INTENT = "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=app.olauncher;component=app.olauncher/.MainActivity;end";
 function mkExitBtn() {
   const b = mk("button",{className:"exit-btn",textContent:"×",title:"Exit"});
@@ -231,14 +259,12 @@ function renderHome(app) {
   ctrl.appendChild(sb);
   home.appendChild(ctrl);
   app.appendChild(home);
+  const syb = mkSyncBtn(); if(syb) { syb.classList.add("on-home"); app.appendChild(syb); }
   document.onkeydown = e => { if(e.key==="Enter") startHome(); };
 }
 
 function startHome() {
-  const id = uid();
-  state.tracks = [{ id, name:"FOCUS", workDur:parseDur(state.workInput), restDur:parseDur(state.restInput), color:WORK_COLORS[0] }];
-  state.pomCount = 0; state.screen = "active"; document.onkeydown = null;
-  render(); beginWork(id, 0);
+  Sync.dispatch("begin", { id:uid(), name:"FOCUS", workDur:parseDur(state.workInput), restDur:parseDur(state.restInput), color:WORK_COLORS[0] });
 }
 
 // ── ACTIVE ────────────────────────────────────────
@@ -286,15 +312,15 @@ function renderTrackH(track, rt, multi, idx, appH) {
       if (e.target.tagName==="BUTTON") return;
       e.preventDefault();
       let dragIdx = state.tracks.findIndex(t=>t.id===id);
-      const origIdx = dragIdx;
+      const origIdx = dragIdx, base = state.tracks; state.dragging = true;
       const TH = BAR_H + CTRL_H;
       const startY = e.clientY;
       bar.style.cursor = "grabbing";
       const onMove = ev => {
         const newIdx = Math.max(0, Math.min(state.tracks.length-1, origIdx + Math.round((ev.clientY-startY)/TH)));
-        if (newIdx !== dragIdx) { dragIdx=newIdx; const arr=[...state.tracks]; const[item]=arr.splice(origIdx,1); arr.splice(newIdx,0,item); state.tracks=arr; render(); }
+        if (newIdx !== dragIdx) { dragIdx=newIdx; const arr=[...base]; const[item]=arr.splice(origIdx,1); arr.splice(newIdx,0,item); state.tracks=arr; render(); }
       };
-      const onUp = () => { window.removeEventListener("mousemove",onMove); window.removeEventListener("mouseup",onUp); };
+      const onUp = () => { window.removeEventListener("mousemove",onMove); window.removeEventListener("mouseup",onUp); state.dragging=false; if(dragIdx!==origIdx) Sync.dispatch("reorder", state.tracks.map(t=>t.id)); else refresh(); };
       window.addEventListener("mousemove", onMove); window.addEventListener("mouseup", onUp);
     });
   }
@@ -324,11 +350,11 @@ function renderTrackH(track, rt, multi, idx, appH) {
   // Controls
   const ctrl = mk("div"); ctrl.style.cssText=`display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:${CTRL_H}px;border-bottom:1px solid rgba(255,255,255,0.05);background:#111;`;
   const left = mk("div",{style:`display:flex;align-items:center;gap:${G}px;`});
-  if (isIdle) { const sb=mk("button",{className:multi?"red":"red big",textContent:"START"}); sb.onclick=()=>beginWork(id,idx); left.appendChild(sb); }
-  if (isActive) { const st=ghostBtn("STOP"); st.onclick=()=>stopTrack(id,workDur,multi); left.appendChild(st); const pb=ghostBtn(paused?">":" II","fixed"); pb.onclick=()=>togglePause(id); left.appendChild(pb); }
+  if (isIdle) { const sb=mk("button",{className:multi?"red":"red big",textContent:"START"}); sb.onclick=()=>beginWork(id); left.appendChild(sb); }
+  if (isActive) { const st=ghostBtn("STOP"); st.onclick=()=>stopTrack(id); left.appendChild(st); const pb=ghostBtn(paused?">":" II","fixed"); pb.onclick=()=>togglePause(id); left.appendChild(pb); }
   ctrl.appendChild(left);
-  if (isDone&&track.restDur<=0) { const c=mk("div",{style:`display:flex;align-items:center;gap:${G}px;`}); c.appendChild(mk("span",{style:`font-size:${T?12:9}px;letter-spacing:4px;opacity:0.7;`,textContent:"AGAIN?"})); const yb=ghostBtn("YES"); yb.onclick=()=>beginWork(id,idx); const nb=ghostBtn("NO"); nb.onclick=()=>stopTrack(id,workDur,multi); c.appendChild(yb); c.appendChild(nb); if(multi){const db=ghostBtn("DELETE","danger"); db.onclick=()=>removeTrack(id); c.appendChild(db);} ctrl.appendChild(c); }
-  else if (isDone) { const c=mk("div",{style:`display:flex;gap:${G}px;`}); const rb=ghostBtn("REST"); rb.onclick=()=>beginRest(id,idx); const reb=ghostBtn("RESTART"); reb.onclick=()=>beginWork(id,idx); c.appendChild(rb); c.appendChild(reb); if(multi){const db=ghostBtn("DELETE","danger"); db.onclick=()=>removeTrack(id); c.appendChild(db);} ctrl.appendChild(c); }
+  if (isDone&&track.restDur<=0) { const c=mk("div",{style:`display:flex;align-items:center;gap:${G}px;`}); c.appendChild(mk("span",{style:`font-size:${T?12:9}px;letter-spacing:4px;opacity:0.7;`,textContent:"AGAIN?"})); const yb=ghostBtn("YES"); yb.onclick=()=>beginWork(id); const nb=ghostBtn("NO"); nb.onclick=()=>stopTrack(id); c.appendChild(yb); c.appendChild(nb); if(multi){const db=ghostBtn("DELETE","danger"); db.onclick=()=>removeTrack(id); c.appendChild(db);} ctrl.appendChild(c); }
+  else if (isDone) { const c=mk("div",{style:`display:flex;gap:${G}px;`}); const rb=ghostBtn("REST"); rb.onclick=()=>beginRest(id); const reb=ghostBtn("RESTART"); reb.onclick=()=>beginWork(id); c.appendChild(rb); c.appendChild(reb); if(multi){const db=ghostBtn("DELETE","danger"); db.onclick=()=>removeTrack(id); c.appendChild(db);} ctrl.appendChild(c); }
   if (multi&&!isDone) { const rm=mk("button",{className:"remove-btn",textContent:"×"}); rm.onclick=()=>removeTrack(id); ctrl.appendChild(rm); }
   el.appendChild(ctrl);
   return el;
@@ -425,15 +451,15 @@ function renderTrackV(track, rt, multi, idx) {
       if (e.target.tagName==="BUTTON") return;
       e.preventDefault();
       let dragIdx = state.tracks.findIndex(t=>t.id===id);
-      const origIdx = dragIdx;
+      const origIdx = dragIdx, base = state.tracks; state.dragging = true;
       const colW = col.offsetWidth;
       const startX = e.clientX;
       bar.style.cursor = "grabbing";
       const onMove = ev => {
         const newIdx = Math.max(0, Math.min(state.tracks.length-1, origIdx + Math.round((ev.clientX-startX)/colW)));
-        if (newIdx !== dragIdx) { dragIdx=newIdx; const arr=[...state.tracks]; const[item]=arr.splice(origIdx,1); arr.splice(newIdx,0,item); state.tracks=arr; render(); }
+        if (newIdx !== dragIdx) { dragIdx=newIdx; const arr=[...base]; const[item]=arr.splice(origIdx,1); arr.splice(newIdx,0,item); state.tracks=arr; render(); }
       };
-      const onUp = () => { window.removeEventListener("mousemove",onMove); window.removeEventListener("mouseup",onUp); };
+      const onUp = () => { window.removeEventListener("mousemove",onMove); window.removeEventListener("mouseup",onUp); state.dragging=false; if(dragIdx!==origIdx) Sync.dispatch("reorder", state.tracks.map(t=>t.id)); else refresh(); };
       window.addEventListener("mousemove",onMove); window.addEventListener("mouseup",onUp);
     });
   }
@@ -463,10 +489,10 @@ function renderTrackV(track, rt, multi, idx) {
   // Info below bar
   const info = mk("div",{className:"v-info"});
 
-  if (isIdle) { const btns=mk("div",{className:"v-btns"}); const sb=mk("button",{className:"red",textContent:"START"}); sb.onclick=()=>beginWork(id,idx); btns.appendChild(sb); if(multi){const rm=mk("button",{className:"remove-btn",textContent:"×"}); rm.onclick=()=>removeTrack(id); btns.appendChild(rm);} info.appendChild(btns); }
-  if (isActive) { const btns=mk("div",{className:"v-btns"}); const st=ghostBtn("STOP"); st.onclick=()=>stopTrack(id,workDur,multi); btns.appendChild(st); const pb=ghostBtn(paused?">":" II","fixed"); pb.onclick=()=>togglePause(id); btns.appendChild(pb); info.appendChild(btns); }
-  if (isDone&&track.restDur<=0) { const dp=mk("div",{className:"v-done-btns"}); dp.appendChild(mk("div",{className:"v-label-sm",textContent:"AGAIN?"})); const row1=mk("div",{className:"v-btns"}); const yb=ghostBtn("YES"); yb.onclick=()=>beginWork(id,idx); const nb=ghostBtn("NO"); nb.onclick=()=>stopTrack(id,workDur,multi); row1.appendChild(yb); row1.appendChild(nb); dp.appendChild(row1); if(multi){const db=ghostBtn("DEL","danger"); db.onclick=()=>removeTrack(id); dp.appendChild(db);} info.appendChild(dp); }
-  else if (isDone) { const dp=mk("div",{className:"v-done-btns"}); const row1=mk("div",{className:"v-btns"}); const rb=ghostBtn("REST"); rb.onclick=()=>beginRest(id,idx); const reb=ghostBtn("RESTART"); reb.onclick=()=>beginWork(id,idx); row1.appendChild(rb); row1.appendChild(reb); dp.appendChild(row1); if(multi){const db=ghostBtn("DEL","danger"); db.onclick=()=>removeTrack(id); dp.appendChild(db);} info.appendChild(dp); }
+  if (isIdle) { const btns=mk("div",{className:"v-btns"}); const sb=mk("button",{className:"red",textContent:"START"}); sb.onclick=()=>beginWork(id); btns.appendChild(sb); if(multi){const rm=mk("button",{className:"remove-btn",textContent:"×"}); rm.onclick=()=>removeTrack(id); btns.appendChild(rm);} info.appendChild(btns); }
+  if (isActive) { const btns=mk("div",{className:"v-btns"}); const st=ghostBtn("STOP"); st.onclick=()=>stopTrack(id); btns.appendChild(st); const pb=ghostBtn(paused?">":" II","fixed"); pb.onclick=()=>togglePause(id); btns.appendChild(pb); info.appendChild(btns); }
+  if (isDone&&track.restDur<=0) { const dp=mk("div",{className:"v-done-btns"}); dp.appendChild(mk("div",{className:"v-label-sm",textContent:"AGAIN?"})); const row1=mk("div",{className:"v-btns"}); const yb=ghostBtn("YES"); yb.onclick=()=>beginWork(id); const nb=ghostBtn("NO"); nb.onclick=()=>stopTrack(id); row1.appendChild(yb); row1.appendChild(nb); dp.appendChild(row1); if(multi){const db=ghostBtn("DEL","danger"); db.onclick=()=>removeTrack(id); dp.appendChild(db);} info.appendChild(dp); }
+  else if (isDone) { const dp=mk("div",{className:"v-done-btns"}); const row1=mk("div",{className:"v-btns"}); const rb=ghostBtn("REST"); rb.onclick=()=>beginRest(id); const reb=ghostBtn("RESTART"); reb.onclick=()=>beginWork(id); row1.appendChild(rb); row1.appendChild(reb); dp.appendChild(row1); if(multi){const db=ghostBtn("DEL","danger"); db.onclick=()=>removeTrack(id); dp.appendChild(db);} info.appendChild(dp); }
 
   col.appendChild(info);
   return col;
@@ -475,13 +501,14 @@ function renderTrackV(track, rt, multi, idx) {
 // ── Bottom bar ────────────────────────────────────
 function mkBottomBar() {
   const bb = mk("div",{className:"bottom-bar"});
+  const syb = mkSyncBtn(); if(syb) { const left=mk("div",{style:"flex:1;display:flex;"}); left.appendChild(syb); bb.appendChild(left); }
   const center = mk("div",{style:"flex:1;display:flex;justify-content:center;"});
   const dr = mk("div",{className:"dots-row"});
   for (let i=0; i<state.pomCount; i++) { const d=mk("div",{className:"dot"}); d.style.background=(i+1)%4===0?"rgb(255,0,0)":"rgba(255,255,255,0.35)"; dr.appendChild(d); }
   center.appendChild(dr); bb.appendChild(center);
   const right = mk("div",{style:"flex:1;display:flex;justify-content:flex-end;"});
   const addBtn = mk("button",{className:"icon-btn",textContent:"+"});
-  addBtn.onclick = () => { state.drawerOpen=true; render(); };
+  addBtn.onclick = () => { state.drawerOpen=true; state.focusName=true; render(); };
   right.appendChild(addBtn); bb.appendChild(right);
   return bb;
 }
@@ -495,82 +522,103 @@ function renderDrawer(app) {
   const ni = mk("input"); ni.type="text"; ni.placeholder="FOCUS";
   ni.style.cssText=(isTouch()?"width:100%;font-size:16px !important;":"width:90px;")+"text-align:left;text-transform:uppercase;padding:7px 8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#fff;font-family:inherit;font-size:13px;letter-spacing:2px;";
   nf.appendChild(ni); row.appendChild(nf);
-  let fv="25m", rv="5m";
-  row.appendChild(durField("FOCUS", fv, FOCUS_STOPS, v=>fv=v, "rgb(255,255,255)", "64px"));
-  row.appendChild(durField("REST",  rv, REST_STOPS, v=>rv=v, REST_COLOR, "64px"));
+  // Lives in state so a re-render (rotation, another device) doesn't wipe what was typed
+  const d = state.draft || (state.draft={ name:"", focus:"25m", rest:"5m" });
+  ni.value=d.name; ni.dataset.keep="name"; ni.oninput=()=>{ d.name=ni.value; };
+  const ff = durField("FOCUS", d.focus, FOCUS_STOPS, v=>d.focus=v, "rgb(255,255,255)", "64px"), rf = durField("REST", d.rest, REST_STOPS, v=>d.rest=v, REST_COLOR, "64px");
+  [[ff,"focus"],[rf,"rest"]].forEach(([f,k])=>{ const i=f.querySelector("input[type=text]"); if(i) i.dataset.keep=k; });
+  row.appendChild(ff); row.appendChild(rf);
   const btns = mk("div",{className:"drawer-btns"});
-  const cancel = ghostBtn("CANCEL"); cancel.onclick=()=>{state.drawerOpen=false;render();};
+  const cancel = ghostBtn("CANCEL"); cancel.onclick=()=>{state.drawerOpen=false;state.draft=null;render();};
   const addB = mk("button",{className:"red"}); addB.style.cssText="letter-spacing:3px;padding:7px 16px;"; addB.textContent="ADD";
   addB.onclick = () => {
     const n = (ni.value.trim().toUpperCase()) || "FOCUS";
     const used = state.tracks.map(t=>t.color), free = EXTRA_COLORS.filter(c=>!used.includes(c));
     const pool = free.length ? free : EXTRA_COLORS, color = pool[Math.floor(Math.random()*pool.length)];
-    state.tracks.push({ id:uid(), name:n, workDur:parseDur(fv), restDur:parseDur(rv), color });
-    state.drawerOpen=false; render();
+    state.drawerOpen=false; state.draft=null; render();
+    Sync.dispatch("add", { id:uid(), name:n.slice(0,40), workDur:parseDur(d.focus), restDur:parseDur(d.rest), color });
   };
   btns.appendChild(cancel); btns.appendChild(addB); row.appendChild(btns);
   drawer.appendChild(row); app.appendChild(drawer);
-  if (state.drawerOpen && !isTouch()) setTimeout(()=>ni.focus(), 300);
+  if (state.focusName && !isTouch()) setTimeout(()=>ni.focus(), 300);
+  state.focusName=false;
+}
+
+// ── Sync (only on devices that opened a private room link) ──
+const SYNC_LABEL = { online:"", connecting:"CONNECTING…", offline:"OFFLINE", denied:"CODE NOT VALID", unavailable:"NOT SET UP" };
+function mkSyncBtn() {
+  if (!Sync.rooms().length) return null;
+  const r = Sync.rooms().find(r=>r.code===Sync.active()), st = Sync.status();
+  const b = mk("button",{className:"sync-btn",title:"Sync"});
+  b.appendChild(mk("span",{className:"sync-dot "+st}));
+  b.appendChild(mk("span",{textContent:(r?r.name:"LOCAL")+(SYNC_LABEL[st]?" · "+SYNC_LABEL[st]:"")}));
+  b.onclick = () => { state.syncOpen=true; state.drawerOpen=false; render(); };
+  return b;
+}
+function renderSyncPanel(app) {
+  const close = () => { state.syncOpen=false; render(); };
+  const back = mk("div",{className:"sync-back"}); back.onclick=close; app.appendChild(back);
+  const p = mk("div",{className:"drawer open"}); p.appendChild(mk("div",{className:"drawer-handle"}));
+  const row = mk("div",{className:"sync-row"}), act = Sync.active();
+  const pick = (name, code) => { const b=ghostBtn(name, code===act?"on":""); b.onclick=()=>{ state.syncOpen=false; Sync.use(code); }; row.appendChild(b); };
+  pick("LOCAL", null); Sync.rooms().forEach(r=>pick(r.name, r.code));
+  p.appendChild(row);
+  const row2 = mk("div",{className:"sync-row"});
+  const mb = ghostBtn(Sync.muted()?"SOUND OFF HERE":"SOUND ON HERE"); mb.onclick=()=>{ Sync.setMuted(!Sync.muted()); render(); }; row2.appendChild(mb);
+  if (act) {
+    const cb = ghostBtn("COPY LINK");
+    cb.onclick = async () => {
+      const url = Sync.link(act);
+      try { await navigator.clipboard.writeText(url); cb.textContent="COPIED"; }
+      catch(e) { const i=mk("input",{value:url,readOnly:true,className:"sync-link"}); cb.replaceWith(i); i.select(); }
+    };
+    row2.appendChild(cb);
+    const fb = ghostBtn("FORGET","danger");
+    fb.onclick = () => { if(fb.dataset.sure) { state.syncOpen=false; Sync.forget(act); } else { fb.dataset.sure="1"; fb.textContent="FORGET, SURE?"; } };
+    row2.appendChild(fb);
+  }
+  const x = ghostBtn("CLOSE"); x.onclick=close; row2.appendChild(x);
+  p.appendChild(row2); app.appendChild(p);
 }
 
 // ── Track actions ─────────────────────────────────
-function beginWork(id, idx) {
-  const track = state.tracks.find(t=>t.id===id); if(!track) return;
-  const rt = getRT(id); stopTimers(id);
-  rt.ts="work"; rt.duration=track.workDur; rt.remaining=track.workDur; rt.paused=false; rt.gradOn=false; rt.fullGrad=false;
-  sfxWorkOn();
-  startTick(id, track.workDur, () => {
-    rt.ts="done_work"; state.pomCount++; sfxWorkOff(); rt.gradOn=true; rt.fullGrad=state.tracks.length===1; render();
-    // No rest: stay in done_work and ask whether to run again
-    setTimeout(()=>{ rt.gradOn=false; rt.fullGrad=false; if(track.restDur<=0){ if(rt.ts==="done_work") render(); } else beginRest(id,idx); }, 5000);
-  }); render();
-}
-function beginRest(id, idx) {
-  const track = state.tracks.find(t=>t.id===id); if(!track) return;
-  if (track.restDur<=0) { beginWork(id,idx); return; }
-  const rt = getRT(id); stopTimers(id);
-  rt.ts="rest"; rt.duration=track.restDur; rt.remaining=track.restDur; rt.paused=false; rt.gradOn=false; rt.fullGrad=false;
-  sfxRestOn();
-  startTick(id, track.restDur, () => {
-    rt.ts="done_rest"; sfxRestOff(); rt.gradOn=true; rt.fullGrad=state.tracks.length===1; render();
-    setTimeout(()=>{ rt.gradOn=false; rt.fullGrad=false; beginWork(id,idx); }, 5000);
-  }); render();
-}
-function stopTrack(id, workDur, multi) {
-  sfxStop(); stopTimers(id); const rt=getRT(id);
-  rt.ts="idle"; rt.paused=false; rt.remaining=workDur; rt.duration=workDur; rt.breatheV=0; rt.gradOn=false; rt.fullGrad=false;
-  if (!multi) { state.screen="home"; state.tracks=[]; render(); return; } render();
-}
-function togglePause(id) {
-  const rt=getRT(id); if(rt.ts!=="work"&&rt.ts!=="rest") return;
-  if (!rt.paused) { clearInterval(rt.tickId); rt.tickId=null; rt.paused=true; startBreathe(id); }
-  else { cancelAnimationFrame(rt.breatheId); rt.breatheId=null; rt.breatheV=0; rt.paused=false; startTick(id,rt.remaining,rt._onExpire); }
-  render();
-}
-function removeTrack(id) {
-  stopTimers(id); delete runtime[id];
-  state.tracks = state.tracks.filter(t=>t.id!==id);
-  if (state.tracks.length===0) state.screen="home"; render();
-}
+function beginWork(id)   { Sync.dispatch("start", id); }
+function beginRest(id)   { Sync.dispatch("rest", id); }
+function stopTrack(id)   { Sync.dispatch("stop", id); }
+function removeTrack(id) { Sync.dispatch("remove", id); }
+function togglePause(id) { Sync.dispatch(getRT(id).paused ? "resume" : "pause", id); }
 
-// ── Timers ────────────────────────────────────────
-function startTick(id, base, onExpire) {
-  const rt=getRT(id); rt._onExpire=onExpire; const startAt=Date.now();
-  rt.tickId = setInterval(() => {
-    const rem = Math.max(0, base-(Date.now()-startAt)/1000); rt.remaining=rem;
-    if (isVert()) {
-      document.querySelectorAll(`[data-track-id="${id}"] .v-big-time`).forEach(tw=>tw.textContent=fmt(rem));
-      const tf=document.querySelector(`[data-track-id="${id}"] .v-bar-fill`);
-      if(tf&&rt.duration>0) tf.style.height=Math.round((rem/rt.duration)*100)+"%";
-      const edgeBar=document.querySelector(`[data-edge-id="${id}"] div`);
-      if(edgeBar&&rt.duration>0) edgeBar.style.height=Math.round((rem/rt.duration)*100)+"%";
-    } else {
-      document.querySelectorAll(`[data-track-id="${id}"] .bar-time-span`).forEach(tw=>tw.textContent=fmt(rem));
-      const tf=document.querySelector(`[data-track-id="${id}"] .bar-fill-el`);
-      if(tf&&rt.duration>0) tf.style.width=Math.round((rem/rt.duration)*100)+"%";
+// ── Clock ─────────────────────────────────────────
+// Reads the room, updates the numbers, and re-renders only when something changed.
+let _sig = null, _seen = {};
+function refresh(reset) {
+  if (state.dragging) return;
+  const now = Sync.now(), room = Sync.room(), tracks = Engine.list(room), seen = {};
+  tracks.forEach(t => {
+    const v = Engine.viewAt(t, now), rt = getRT(t.id);
+    Object.assign(rt, { ts:v.ts, remaining:v.remaining, duration:v.duration, paused:v.paused, gradOn:v.gradOn, fullGrad:v.gradOn&&tracks.length===1 });
+    seen[t.id] = v.seg;
+    // Sound only for changes that just happened. A hidden tab can notice up to a minute late.
+    if (!reset && _seen[t.id]!==v.seg && v.since<90) {
+      if (v.ts==="work") sfxWorkOn(); else if (v.ts==="rest") sfxRestOn();
+      else if (v.ts==="done_work") sfxWorkOff(); else if (v.ts==="done_rest") sfxRestOff();
+      else if (_seen[t.id]) sfxStop();
     }
-    if (rem<=0) { clearInterval(rt.tickId); rt.tickId=null; if(onExpire) onExpire(); }
-  }, 80);
+  });
+  if (!reset && !tracks.length && Object.keys(_seen).length && !Sync.expired()) sfxStop();
+  Object.keys(runtime).forEach(id => { if(!seen[id]) { stopAnims(id); delete runtime[id]; } });
+  _seen = seen;
+  state.tracks = tracks; state.pomCount = Engine.pomCount(room, now); state.screen = tracks.length ? "active" : "home";
+  if (!tracks.length) { state.drawerOpen=false; state.draft=null; }
+  const sig = JSON.stringify([tracks.map(t=>{ const rt=runtime[t.id]; return [t.id,t.name,t.color,t.workDur,t.restDur,rt.ts,rt.paused,rt.gradOn]; }), state.pomCount, Sync.status(), Sync.active(), Sync.rooms().length]);
+  if (sig !== _sig) { _sig = sig; render(); return; }
+  tracks.forEach(t => { const rt=runtime[t.id]; if((rt.ts==="work"||rt.ts==="rest")&&!rt.paused) paintTrack(t.id, rt); });
+}
+function paintTrack(id, rt) {
+  const pct = rt.duration>0 ? Math.round((rt.remaining/rt.duration)*100)+"%" : "0%", v = isVert();
+  document.querySelectorAll(`[data-track-id="${id}"] ${v?".v-big-time":".bar-time-span"}`).forEach(tw=>tw.textContent=fmt(rt.remaining));
+  const tf = document.querySelector(`[data-track-id="${id}"] ${v?".v-bar-fill":".bar-fill-el"}`); if(tf) tf.style[v?"height":"width"]=pct;
+  if (v) { const eb=document.querySelector(`[data-edge-id="${id}"] div`); if(eb) eb.style.height=pct; }
 }
 
 function startBreathe(id) {
@@ -596,9 +644,8 @@ function startGrad(id, elId) {
   if (isEdge) rt.edgeGradRafId=rafId;
   else        rt.gradRafId=rafId;
 }
-function stopTimers(id) {
+function stopAnims(id) {
   const rt=getRT(id);
-  clearInterval(rt.tickId); rt.tickId=null;
   cancelAnimationFrame(rt.breatheId); rt.breatheId=null;
   cancelAnimationFrame(rt.gradRafId); rt.gradRafId=null;
   cancelAnimationFrame(rt.edgeGradRafId); rt.edgeGradRafId=null;
@@ -607,7 +654,8 @@ function stopTimers(id) {
 // Home re-renders only on rotation, so the on-screen keyboard doesn't wipe a text field
 let _lastVert = isVert();
 window.addEventListener("resize", ()=>{ const v=isVert(), rotated=v!==_lastVert; _lastVert=v; if(state.screen==="active"||rotated) render(); });
-render();
+Sync.start(refresh);
+setInterval(refresh, 80);
 </script>
 </body>
 </html>

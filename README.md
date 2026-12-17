@@ -56,6 +56,16 @@ There's also a small **×** in the top-right corner. It's meant for an Android t
 
 If you use Fully Kiosk, turn on **Toolbars and Appearance → Show Status Bar** and **Show Navigation Bar**. That keeps the clock and battery visible, and the Home button always gets you out.
 
+### The same timer, everywhere
+
+Sometimes you are in two places. The tablet on the table, the phone in the other room. With a private room code, they all hold the same timer: pause it here, and it pauses there.
+
+This part is off unless you open a private link, so the public page never talks to a server about your time. A room doesn't send every second. It only remembers when things began, and each device works out the rest from the clock.
+
+Rooms on this page are ours. If you want your own, fork this, create a free [Firebase](https://firebase.google.com) Realtime Database, publish the rules in `firebase/database.rules.json`, and put your web config in `pomodorer_web/sync.js`. Then, in the database console, add a long random code under `allowed` with the value `true`, and open `…/pomodorer_web/#room=YOUR_CODE&name=US` once on each device. Whoever has that link can move your timer, so keep it close.
+
+The engine has tests: `node --test tests/engine.test.js`.
+
 ## Mac app
 
 **[→ Download Pomodorer for Mac (.dmg)](https://github.com/latostadorano/pomodorer/raw/main/pomodorer_mac/Pomodorer-1.0.0-arm64.dmg)**
@@ -90,6 +100,10 @@ Pomodorer doesn't try to fix that. It just stands at the door and keeps a light 
 
 Pomodorer es un temporizador para las personas que se pierden dentro del tiempo. No para corregirlas — para acompañarlas. Puedes correr varias sesiones a la vez, cada una con su propio color, su propio ritmo. Si no quieres descanso, pon `0`: al terminar, solo te pregunta si quieres otra vuelta. Hay una tira de luz en el borde de la pantalla que dice: *sigues aquí, el tiempo sigue aquí, todo está bien.* Puedes usarlo en el navegador o instalarlo en tu Mac. En una tablet, la **×** de la esquina te saca al inicio para usar la tablet en otra cosa (jugar Go, por ejemplo) sin detener el timer. No te pide nada. Solo cuenta.
 
+Y si estás en dos lugares a la vez, un enlace privado hace que todos tus dispositivos compartan el mismo timer: lo pausas aquí y se pausa allá. Sin ese enlace, la página pública no le cuenta tu tiempo a ningún servidor.
+
 ---
+
+Free to use, copy and change, under the [MIT license](LICENSE).
 
 *Pomodorer está en constante cambio. Vuelve cuando puedas.*
