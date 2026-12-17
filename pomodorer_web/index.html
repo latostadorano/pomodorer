@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>Pomodorer</title>
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAB7klEQVR4nO1byW0DMQxkglSRl11D+kix6cM1eF9pI3ktDAg6SJFDSSsO4I+tgzOkqBVXJgoEAoGN8aYd4JPoz8IQDX4VPLo6zkC6BKkY79IJZiZPJLePrdbsxHPgRAMrAlYkT8SzuynAquRPtOwX54CroSrA6t4/UeNRFOAq5E+U+Gy/BD68J/xhtPmGW/FCdp9EhD+HeAqEEOmzAVyAHuIpLIVwE8CCeAoLIVIBIEkQQR41rrkAKPKo8U0FQJNHzGOWAyRGfd1uxd8ex8EepycnpDnA9TmgRjxtIxFCA5MlwPE+h7y0vcVScHkUlpLX9pNALUDLC1oSrf7aKIBGgJUHkZGgEsBr22tBYwcsAlheez5fH4vxOjCuHpCSZoiAwBgBSmQHiLB9RSgEGDLr/S77HohxEZCSHUCeCHgYehxHe+sSkEYdjlQR4Fm9rUFjB3QJWHkNeTRWC9BSX2t8q782Cl2SYK8IHkUREwE4XpCS4bS3yEGuJbGTlFVN0AKmL0Y8j8e93oe+GPHaFi3nMU+CaBGsx4fsAigREOPG2+Fco+3vBxDh7giNvCGSuzjpLsBI5ASIilDpB80V9BlR4lONgKuIUOMRS6DVYPUoaNnPioBVReDYLSa2wvYocZg4B8weDVL7tv/XWCAQ2Bv/HCR9WMIgVtIAAAAASUVORK5CYII=">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400&display=swap" rel="stylesheet">
@@ -80,9 +80,19 @@ button.icon-btn { background: transparent; border: none; color: #fff; font-size:
 .v-btns { display: flex; flex-direction: row; gap: 4px; flex-wrap: wrap; justify-content: center; }
 .v-done-btns { display: flex; flex-direction: column; gap: 4px; align-items: center; }
 
+/* PHONE IN LANDSCAPE */
+.full-btn { right: max(8px, env(safe-area-inset-right)); font-size: 20px; }
+.home.short { gap: 5vw; padding: 8px max(64px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left)); }
+.home.short button.red.big { margin-top: 18px; }
+.home.short .home-inputs { gap: 10px; }
+.home.short .slider-field { gap: 0; width: min(420px, 48vw); }
+.home.short .slider-val { font-size: 24px; min-height: 36px; padding-top: 0; padding-bottom: 0; }
+.home.short .tagline { white-space: nowrap; letter-spacing: 4px; }
+.bottom-bar.inline { flex: 1; border: none; padding: 0 0 0 16px; min-height: 0; }
+
 /* SYNC */
 .sync-btn { display: flex; align-items: center; gap: 8px; background: transparent; border: none; color: rgba(255,255,255,0.45); font-family: inherit; font-size: 9px; letter-spacing: 3px; padding: 5px 0; cursor: pointer; white-space: nowrap; }
-.sync-btn.on-home { position: absolute; left: 14px; bottom: 10px; }
+.sync-btn.on-home { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: 10px; }
 .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.25); }
 .sync-dot.online { background: rgb(0,200,0); }
 .sync-dot.connecting, .sync-dot.offline { background: #f5c518; }
@@ -132,6 +142,15 @@ button.ghost.on { color: #fff; border-color: #fff; }
   .drawer-row > .field { align-items: stretch; }
   .drawer-row .slider-field { width: 100%; }
   .drawer-btns { margin-left: 0; justify-content: flex-end; }
+}
+/* Phone in landscape: the + drawer in two rows (name and buttons, then both sliders) */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 449px) {
+  .drawer { z-index: 310; max-height: 100%; overflow-y: auto; padding: 10px max(20px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left)); }
+  .drawer-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: end; gap: 10px 24px; max-width: none; }
+  .drawer-btns { grid-row: 1; grid-column: 2; }
+  .drawer-row .slider-field { gap: 0; }
+  .drawer-row .slider-ticks button { min-width: 0; }
+  .drawer-row .slider-val { font-size: 24px; min-height: 36px; padding-top: 0; padding-bottom: 0; }
 }
 </style>
 </head>
@@ -214,6 +233,8 @@ function makeSliderField(lbl, val, stops, onChange, accent) {
   return f;
 }
 function durField(lbl, val, stops, onChange, accent, w) { return isTouch() ? makeSliderField(lbl, val, stops, onChange, accent) : makeField(lbl, val, onChange, w); }
+// A phone lying on its side: very little height, so everything goes in fewer rows
+function isShort() { return isTouch() && window.innerWidth > window.innerHeight && window.innerHeight < 450; }
 function isVert() { return window.innerHeight > window.innerWidth; }
 
 function render() {
@@ -223,7 +244,7 @@ function render() {
   Object.keys(runtime).forEach(stopAnims);
   app.innerHTML="";
   if(state.screen==="home") renderHome(app); else { document.onkeydown=null; renderActive(app); }
-  if(isTouch()) app.appendChild(mkExitBtn());
+  if(isShort()) { if(document.fullscreenEnabled) app.appendChild(mkFullBtn()); } else if(isTouch()) app.appendChild(mkExitBtn());
   if(state.syncOpen) renderSyncPanel(app);
   state.tracks.forEach(t=>{ if(getRT(t.id).paused) startBreathe(t.id); });
   if(key) { const el=app.querySelector(`[data-keep="${key}"]`); if(el) { el.focus(); el.setSelectionRange(...sel); } }
@@ -239,12 +260,21 @@ function mkExitBtn() {
   return b;
 }
 
+// ── Full screen (phones in landscape; iPhone Safari doesn't offer it) ──
+function mkFullBtn() {
+  const on = !!document.fullscreenElement;
+  const b = mk("button",{className:"exit-btn full-btn",textContent:on?"⤡":"⤢",title:on?"Leave full screen":"Full screen"});
+  b.onclick = () => { (on ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(()=>{}); };
+  return b;
+}
+document.addEventListener("fullscreenchange", ()=>render());
+
 // ── HOME ──────────────────────────────────────────
 function renderHome(app) {
   const w=window.innerWidth, h=window.innerHeight;
   // Side by side when short and wide (phones in landscape, tablets with system bars showing)
   const twoCol = (w > h*1.6 && h < 400) || (isTouch() && w > h*1.3 && h < 640);
-  const home = mk("div",{className:"home"+(twoCol?" twocol":"")});
+  const home = mk("div",{className:"home"+(twoCol?" twocol":"")+(isShort()?" short":"")});
   const tb = mk("div",{style:`display:flex;flex-direction:column;align-items:${twoCol?"flex-start":"center"};`});
   tb.appendChild(mk("div",{className:"app-title",textContent:"POMODORER"}));
   tb.appendChild(mk("div",{className:"tagline",textContent:"focus · rest · repeat"}));
@@ -256,7 +286,7 @@ function renderHome(app) {
   ctrl.appendChild(inp);
   const sb = mk("button",{className:"red big",textContent:"START"});
   sb.onclick = startHome;
-  ctrl.appendChild(sb);
+  (isShort() ? tb : ctrl).appendChild(sb);
   home.appendChild(ctrl);
   app.appendChild(home);
   const syb = mkSyncBtn(); if(syb) { syb.classList.add("on-home"); app.appendChild(syb); }
@@ -285,7 +315,7 @@ function renderHorizontal(app) {
     wrap.appendChild(el);
   });
   app.appendChild(wrap);
-  app.appendChild(mkBottomBar());
+  if (multi || !isShort()) app.appendChild(mkBottomBar()); // otherwise it shares the row with the controls
   renderDrawer(app);
 }
 
@@ -294,18 +324,19 @@ function renderTrackH(track, rt, multi, idx, appH) {
   const { ts, remaining, duration, paused, gradOn, fullGrad } = rt;
   const isActive = ts==="work"||ts==="rest", isIdle = ts==="idle", isDone = ts==="done_work"||ts==="done_rest";
   const T = isTouch(), G = T ? 12 : 8;
-  const CTRL_H = T ? (multi ? 60 : 72) : (multi ? 40 : 52);
-  const BB_H = T ? 56 : 38;
-  const BAR_H  = multi ? 68 : Math.max(60, Math.min(Math.round((appH-40)*0.82), appH - CTRL_H - BB_H));
+  const short = !multi && isShort();
+  const CTRL_H = short ? 56 : T ? (multi ? 60 : 72) : (multi ? 40 : 52);
+  const BB_H = short ? 0 : T ? 56 : 38;
+  const BAR_H  = multi ? 68 : short ? appH - CTRL_H : Math.max(60, Math.min(Math.round((appH-40)*0.82), appH - CTRL_H - BB_H));
   const barColor = (ts==="rest"||ts==="done_rest") ? REST_COLOR : color;
 
-  const el = mk("div",{style:"position:relative;width:100%;flex-shrink:0;background:#111;"});
+  const el = mk("div",{style:"position:relative;width:100%;flex-shrink:0;background:#111;"+(short?`height:${appH}px;display:flex;flex-direction:column;`:"")});
 
   // Breathe overlay
   if (paused) { const bov=mk("div",{className:"breathe-ov"}); bov.style.height=(BAR_H+CTRL_H)+"px"; bov.style.background=ts==="rest"?"rgba(0,255,0,0.05)":"rgba(255,0,0,0.05)"; el.appendChild(bov); }
 
   // Bar — draggable in multi
-  const bar = mk("div"); bar.style.cssText=`position:relative;width:100%;height:${BAR_H}px;overflow:hidden;background:#111;${multi?"":"-webkit-app-region:drag;"}`;
+  const bar = mk("div"); bar.style.cssText=`position:relative;width:100%;${short?"flex:1;min-height:0":`height:${BAR_H}px`};overflow:hidden;background:#111;${multi?"":"-webkit-app-region:drag;"}`;
   if (multi) {
     bar.style.cursor = "grab";
     bar.addEventListener("mousedown", e => {
@@ -332,7 +363,7 @@ function renderTrackH(track, rt, multi, idx, appH) {
   if (!multi && gradOn && fullGrad) { const fov=mk("div",{className:"done-overlay"}); fov.id="fg-"+id; document.getElementById("app").appendChild(fov); requestAnimationFrame(()=>startGrad(id,"fg-"+id)); }
 
   // Labels on bar
-  const labels = mk("div"); labels.style.cssText=`position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:0 ${T&&BAR_H<120?64:20}px 0 20px;`; // thin bars: keep the time clear of the × (exit) button
+  const labels = mk("div"); labels.style.cssText=`position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:0 max(${T&&BAR_H<120?64:20}px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));`; // thin bars: keep the time clear of the × (exit) button
   const lbl = ts==="rest"||ts==="done_rest" ? "RELAX" : (name||"FOCUS");
   labels.appendChild(mk("span",{style:"font-size:11px;letter-spacing:5px;opacity:0.7;",textContent:lbl+(paused?" · PAUSED":"")}));
   const td = mk("div"); td.style.cssText=`display:flex;align-items:center;gap:16px;font-weight:700;font-variant-numeric:tabular-nums;font-size:${multi?"22px":"clamp(28px,6vw,60px)"};letter-spacing:2px;`;
@@ -348,7 +379,7 @@ function renderTrackH(track, rt, multi, idx, appH) {
   el.appendChild(bar);
 
   // Controls
-  const ctrl = mk("div"); ctrl.style.cssText=`display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:${CTRL_H}px;border-bottom:1px solid rgba(255,255,255,0.05);background:#111;`;
+  const ctrl = mk("div"); ctrl.style.cssText=`display:flex;align-items:center;justify-content:space-between;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));height:${CTRL_H}px;${short?"flex-shrink:0;box-sizing:content-box;padding-bottom:env(safe-area-inset-bottom);":""}border-bottom:1px solid rgba(255,255,255,0.05);background:#111;`;
   const left = mk("div",{style:`display:flex;align-items:center;gap:${G}px;`});
   if (isIdle) { const sb=mk("button",{className:multi?"red":"red big",textContent:"START"}); sb.onclick=()=>beginWork(id); left.appendChild(sb); }
   if (isActive) { const st=ghostBtn("STOP"); st.onclick=()=>stopTrack(id); left.appendChild(st); const pb=ghostBtn(paused?">":" II","fixed"); pb.onclick=()=>togglePause(id); left.appendChild(pb); }
@@ -356,6 +387,7 @@ function renderTrackH(track, rt, multi, idx, appH) {
   if (isDone&&track.restDur<=0) { const c=mk("div",{style:`display:flex;align-items:center;gap:${G}px;`}); c.appendChild(mk("span",{style:`font-size:${T?12:9}px;letter-spacing:4px;opacity:0.7;`,textContent:"AGAIN?"})); const yb=ghostBtn("YES"); yb.onclick=()=>beginWork(id); const nb=ghostBtn("NO"); nb.onclick=()=>stopTrack(id); c.appendChild(yb); c.appendChild(nb); if(multi){const db=ghostBtn("DELETE","danger"); db.onclick=()=>removeTrack(id); c.appendChild(db);} ctrl.appendChild(c); }
   else if (isDone) { const c=mk("div",{style:`display:flex;gap:${G}px;`}); const rb=ghostBtn("REST"); rb.onclick=()=>beginRest(id); const reb=ghostBtn("RESTART"); reb.onclick=()=>beginWork(id); c.appendChild(rb); c.appendChild(reb); if(multi){const db=ghostBtn("DELETE","danger"); db.onclick=()=>removeTrack(id); c.appendChild(db);} ctrl.appendChild(c); }
   if (multi&&!isDone) { const rm=mk("button",{className:"remove-btn",textContent:"×"}); rm.onclick=()=>removeTrack(id); ctrl.appendChild(rm); }
+  if (short) { const bb=mkBottomBar(); bb.classList.add("inline"); ctrl.appendChild(bb); }
   el.appendChild(ctrl);
   return el;
 }
