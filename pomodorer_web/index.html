@@ -4,6 +4,16 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <title>Pomodorer</title>
+<meta name="theme-color" content="#111111"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Pomodorer"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+<link rel="apple-touch-icon" href="icon-180.png"/>
+<script>
+// iPhone adds the page at its current address, which can carry the room. A manifest
+// would replace that address, so only the other systems get one.
+if(!/iPhone|iPad|iPod/.test(navigator.userAgent)&&location.protocol.startsWith("http")){const l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.appendChild(l);}
+</script>
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAB7klEQVR4nO1byW0DMQxkglSRl11D+kix6cM1eF9pI3ktDAg6SJFDSSsO4I+tgzOkqBVXJgoEAoGN8aYd4JPoz8IQDX4VPLo6zkC6BKkY79IJZiZPJLePrdbsxHPgRAMrAlYkT8SzuynAquRPtOwX54CroSrA6t4/UeNRFOAq5E+U+Gy/BD68J/xhtPmGW/FCdp9EhD+HeAqEEOmzAVyAHuIpLIVwE8CCeAoLIVIBIEkQQR41rrkAKPKo8U0FQJNHzGOWAyRGfd1uxd8ex8EepycnpDnA9TmgRjxtIxFCA5MlwPE+h7y0vcVScHkUlpLX9pNALUDLC1oSrf7aKIBGgJUHkZGgEsBr22tBYwcsAlheez5fH4vxOjCuHpCSZoiAwBgBSmQHiLB9RSgEGDLr/S77HohxEZCSHUCeCHgYehxHe+sSkEYdjlQR4Fm9rUFjB3QJWHkNeTRWC9BSX2t8q782Cl2SYK8IHkUREwE4XpCS4bS3yEGuJbGTlFVN0AKmL0Y8j8e93oe+GPHaFi3nMU+CaBGsx4fsAigREOPG2+Fco+3vBxDh7giNvCGSuzjpLsBI5ASIilDpB80V9BlR4lONgKuIUOMRS6DVYPUoaNnPioBVReDYLSa2wvYocZg4B8weDVL7tv/XWCAQ2Bv/HCR9WMIgVtIAAAAASUVORK5CYII=">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400&display=swap" rel="stylesheet">
 <style>
@@ -157,7 +167,7 @@ button.ghost.on { color: #fff; border-color: #fff; }
 <body>
 <div id="app"></div>
 <script src="engine.js?v=1"></script>
-<script src="sync.js?v=1"></script>
+<script src="sync.js?v=2"></script>
 <script>
 const WORK_COLORS = ["rgb(255,0,0)","rgb(0,80,255)","rgb(220,200,0)","rgb(255,120,0)","rgb(140,0,255)"];
 const EXTRA_COLORS = ["rgb(252,246,170)","rgb(249,216,138)","rgb(245,181,119)","rgb(240,145,115)","rgb(236,106,106)","rgb(229,71,91)","rgb(199,23,67)","rgb(142,14,23)"];
@@ -244,7 +254,7 @@ function render() {
   Object.keys(runtime).forEach(stopAnims);
   app.innerHTML="";
   if(state.screen==="home") renderHome(app); else { document.onkeydown=null; renderActive(app); }
-  if(isShort()) { if(document.fullscreenEnabled) app.appendChild(mkFullBtn()); } else if(isTouch()) app.appendChild(mkExitBtn());
+  if(isShort()) { if(document.fullscreenEnabled) app.appendChild(mkFullBtn()); } else if(isTouch() && !Sync.ios) app.appendChild(mkExitBtn());
   if(state.syncOpen) renderSyncPanel(app);
   state.tracks.forEach(t=>{ if(getRT(t.id).paused) startBreathe(t.id); });
   if(key) { const el=app.querySelector(`[data-keep="${key}"]`); if(el) { el.focus(); el.setSelectionRange(...sel); } }
@@ -267,6 +277,8 @@ function mkFullBtn() {
   b.onclick = () => { (on ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(()=>{}); };
   return b;
 }
+// Phones keep audio off until the first touch; without this, a timer started elsewhere would stay silent
+document.addEventListener("click", ()=>{ try { const c=actx(); if(c.state!=="running") c.resume(); } catch(e){} }, true);
 document.addEventListener("fullscreenchange", ()=>render());
 
 // ── HOME ──────────────────────────────────────────

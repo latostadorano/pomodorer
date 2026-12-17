@@ -13,6 +13,10 @@
     set(k, v) { try { localStorage.setItem("pomodorer." + k, JSON.stringify(v)); } catch (e) {} },
   };
 
+  // An iPhone home screen icon has its own storage, separate from Safari's. The only thing
+  // it receives is the address, so in Safari the address keeps the active room.
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), installed = !!navigator.standalone;
+
   let rooms = ls.get("rooms", []);      // [{ code, name }]
   let active = ls.get("active", null);  // code, or null for local
   let muted = ls.get("muted", false);
@@ -33,9 +37,16 @@
     const name = (p.get("name") || "SYNC").trim().toUpperCase().slice(0, 14);
     const known = rooms.find(r => r.code === code);
     if (known) known.name = name; else rooms.push({ code, name });
-    active = code; save();
+    // The icon opens with the room every time: don't undo a later choice of LOCAL or another room
+    if (!(known && ios && installed)) active = code;
+    save();
     return true;
   }
+
+  function keepInAddress() {
+    if (ios && !installed) history.replaceState(null, "", location.pathname + location.search + (active ? hashFor(active) : ""));
+  }
+  function hashFor(code) { const r = rooms.find(r => r.code === code); return "#room=" + r.code + "&name=" + encodeURIComponent(r.name); }
 
   function loadSdk() {
     if (!sdk) sdk = Promise.all([import(SDK + "firebase-app.js"), import(SDK + "firebase-database.js")])
@@ -54,7 +65,7 @@
   async function connect() {
     const mine = ++epoch;
     if (conn) { conn.off.forEach(f => f()); conn = null; }
-    room = E.emptyRoom(); pending = [];
+    room = E.emptyRoom(); pending = []; keepInAddress();
     if (!active) { status = "local"; onChange(true); return; }
     status = "connecting"; onChange(true);
     if (!FIREBASE_CONFIG) { status = "unavailable"; onChange(); return; }
@@ -103,7 +114,7 @@
   window.addEventListener("hashchange", () => { if (readHash()) connect(); });
 
   window.Sync = {
-    now, dispatch,
+    now, dispatch, ios,
     room: () => current(room),
     expired: () => !!active && E.isExpired(room, now()),
     status: () => status,
@@ -111,7 +122,7 @@
     muted: () => muted, setMuted(v) { muted = v; ls.set("muted", v); onChange(); },
     use(code) { active = code; save(); connect(); },
     forget(code) { rooms = rooms.filter(r => r.code !== code); if (active === code) { active = null; save(); connect(); } else { save(); onChange(); } },
-    link(code) { const r = rooms.find(r => r.code === code); return location.origin + location.pathname + "#room=" + r.code + "&name=" + encodeURIComponent(r.name); },
+    link(code) { return location.origin + location.pathname + hashFor(code); },
     // cb(reset): reset is true when the whole room was swapped, so it should not make sounds
     start(cb) { onChange = cb; connect(); },
   };
