@@ -52,9 +52,15 @@ Nothing to install. It's already there.
 
 On touch screens the durations become sliders, the buttons get bigger, and in portrait the remaining time sits large on the bar, just like in landscape.
 
-There's also a small **×** in the top-right corner. It's meant for an Android tablet running the page in a kiosk browser: tapping it opens the launcher, so the tablet can go back to being a tablet (a browser, a game of Go) while the timer keeps counting in the background. It opens [Olauncher](https://github.com/tanujnotes/Olauncher) through an `intent:` link; in Fully Kiosk Browser that needs **Web Content Settings → Open Other URL Schemes** turned on. Elsewhere it does nothing.
+There's also a small **×** in the top-right corner. It's meant for an Android tablet running the page in a kiosk browser: tapping it opens the launcher, so the tablet can go back to being a tablet (a browser, a game of Go) while the timer keeps counting in the background. It opens [Olauncher](https://github.com/tanujnotes/Olauncher) through an `intent:` link; in Fully Kiosk Browser that needs **Web Content Settings → Open Other URL Schemes** turned on. Elsewhere it does nothing, and on iPhone and on phones held sideways it isn't shown.
 
 If you use Fully Kiosk, turn on **Toolbars and Appearance → Show Status Bar** and **Show Navigation Bar**. That keeps the clock and battery visible, and the Home button always gets you out.
+
+### On a phone
+
+Turn it sideways and the color takes over almost everything. Where the browser allows it, **⤢** in the corner makes it full screen (iPhone Safari usually doesn't).
+
+You can keep it on your home screen, like a small red door. On iPhone, in Safari: **Share → Add to Home Screen**. On Android, in Chrome: **⋮ → Add to Home screen**. If you use a private room, open its link first and wait for the green dot, so the icon remembers it. Touch the screen once when you open it: phones keep the sound off until you do.
 
 ### The same timer, everywhere
 
@@ -62,7 +68,7 @@ Sometimes you are in two places. The tablet on the table, the phone in the other
 
 This part is off unless you open a private link, so the public page never talks to a server about your time. A room doesn't send every second. It only remembers when things began, and each device works out the rest from the clock.
 
-Rooms on this page are ours. If you want your own, fork this, create a free [Firebase](https://firebase.google.com) Realtime Database, publish the rules in `firebase/database.rules.json`, and put your web config in `pomodorer_web/sync.js`. Then, in the database console, add a long random code under `allowed` with the value `true`, and open `…/pomodorer_web/#room=YOUR_CODE&name=US` once on each device. Whoever has that link can move your timer, so keep it close.
+Rooms on this page are ours. If you want your own, fork this, create a free [Firebase](https://firebase.google.com) Realtime Database, publish the rules in `firebase/database.rules.json`, and put your web config in `pomodorer_web/sync.js`. Then, in the database console, add a long random code under `allowed` with the value `true`, and open `…/pomodorer_web/#room=YOUR_CODE&name=US` once on each device. Whoever has that link can move your timer, so keep it close. On iPhone, Safari keeps the room in the page's address (the home screen icon needs it), so don't share that address either.
 
 The engine has tests: `node --test tests/engine.test.js`.
 
@@ -99,6 +105,8 @@ Pomodorer doesn't try to fix that. It just stands at the door and keeps a light 
 ## En español
 
 Pomodorer es un temporizador para las personas que se pierden dentro del tiempo. No para corregirlas — para acompañarlas. Puedes correr varias sesiones a la vez, cada una con su propio color, su propio ritmo. Si no quieres descanso, pon `0`: al terminar, solo te pregunta si quieres otra vuelta. Hay una tira de luz en el borde de la pantalla que dice: *sigues aquí, el tiempo sigue aquí, todo está bien.* Puedes usarlo en el navegador o instalarlo en tu Mac. En una tablet, la **×** de la esquina te saca al inicio para usar la tablet en otra cosa (jugar Go, por ejemplo) sin detener el timer. No te pide nada. Solo cuenta.
+
+En el celular puedes agregarlo a la pantalla de inicio: en iPhone, desde Safari, **Compartir → Agregar a inicio**; en Android, desde Chrome, **⋮ → Agregar a la pantalla principal**.
 
 Y si estás en dos lugares a la vez, un enlace privado hace que todos tus dispositivos compartan el mismo timer: lo pausas aquí y se pausa allá. Sin ese enlace, la página pública no le cuenta tu tiempo a ningún servidor.
 
